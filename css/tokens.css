@@ -1,0 +1,93 @@
+/* Tokens do Nexo: único lugar para ajustar cores, espaçamento e tipografia. */
+:root{
+  color-scheme:dark;
+
+  /* Cores */
+  --bg:#0F0A12;
+  --pk:#FF4D8D;
+  --or:#FF8A4C;
+  --yl:#FFC857;
+  --yl-soft:#FFE29A;
+  --tx:#FFF5F0;
+  --mu:#B9ABB2;
+  --positive:#FFE29A;
+  --negative:#FF4D8D;
+  --success:#4ADE80;
+  --chart-track:rgba(255,255,255,.08);
+  --chart-empty:rgba(255,255,255,.2);
+  --icon-border:rgba(255,255,255,.55);
+
+  /* Superfícies translúcidas */
+  --surface:rgba(255,255,255,.05);
+  --surface-2:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.10);
+  --control-bg:rgba(255,255,255,.04);
+  --hover-bg:rgba(255,255,255,.045);
+  --filter-bg:rgba(255,255,255,.035);
+  --nav-bg:rgba(15,10,18,.78);
+  --nav-fallback-bg:rgba(15,10,18,.96);
+  --modal-bg:rgba(15,10,18,.96);
+  --modal-backdrop:rgba(0,0,0,.6);
+  --ai-bg:rgba(15,10,18,.88);
+  --ai-panel-bg:rgba(15,10,18,.82);
+  --ai-fallback-bg:rgba(15,10,18,.96);
+  --celebration-bg:rgba(15,10,18,.85);
+  --avatar-image-bg:#07040a;
+  --scrollbar-thumb:rgba(7,4,10,.78);
+  --scrollbar-thumb-hover:rgba(7,4,10,.92);
+  --scrollbar-track:rgba(255,255,255,.025);
+  --icon-on:rgba(255,255,255,.85);
+  --icon-on-fill:rgba(255,255,255,.1);
+  --icon:rgba(255,255,255,.5);
+  --icon-fill:rgba(255,255,255,.13);
+
+  /* Gradientes */
+  --g:linear-gradient(135deg,var(--pk) 0%,var(--or) 55%,var(--yl) 100%);
+  --gh:linear-gradient(90deg,var(--pk),var(--or) 55%,var(--yl));
+  --gh-grupo:linear-gradient(90deg,var(--pk),var(--or));
+
+  /* Espaçamento e raios */
+  --s1:8px;--s2:12px;--s3:16px;--s4:24px;--s5:32px;
+  --r-card:20px;
+  --r-ctl:14px;
+
+  /* Tipografia */
+  --ff-display:Orbitron,Impact,sans-serif;
+  --ff-body:'Space Grotesk',system-ui,sans-serif;
+  --fs-xs:11px;--fs-sm:13px;--fs-md:15px;--fs-lg:30px;--fs-xl:34px;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#FAF6F8;
+  --tx:#281923;
+  --mu:#6C5A65;
+  --positive:#805400;
+  --negative:#B42156;
+  --success:#16743D;
+  --yl-soft:#805400;
+  --chart-track:rgba(53,34,45,.12);
+  --chart-empty:rgba(53,34,45,.16);
+  --icon-border:rgba(53,34,45,.38);
+  --surface:rgba(255,255,255,.74);
+  --surface-2:rgba(53,34,45,.06);
+  --line:rgba(53,34,45,.14);
+  --control-bg:rgba(255,255,255,.86);
+  --hover-bg:rgba(53,34,45,.06);
+  --filter-bg:rgba(53,34,45,.035);
+  --nav-bg:rgba(250,246,248,.86);
+  --nav-fallback-bg:rgba(250,246,248,.98);
+  --modal-bg:rgba(255,255,255,.98);
+  --modal-backdrop:rgba(40,25,35,.42);
+  --ai-bg:rgba(250,246,248,.94);
+  --ai-panel-bg:rgba(250,246,248,.9);
+  --ai-fallback-bg:rgba(250,246,248,.98);
+  --celebration-bg:rgba(255,255,255,.93);
+  --avatar-image-bg:#EEE6EB;
+  --scrollbar-thumb:rgba(53,34,45,.38);
+  --scrollbar-thumb-hover:rgba(53,34,45,.58);
+  --scrollbar-track:rgba(53,34,45,.045);
+  --icon-on:#51404B;
+  --icon-on-fill:rgba(81,64,75,.1);
+  --icon:#766570;
+  --icon-fill:rgba(81,64,75,.08);
+}

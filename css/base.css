@@ -1,0 +1,46 @@
+/* Base: reset, página, tipografia e controles de formulário. */
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--tx);
+  font-family:var(--ff-body);
+  line-height:1.45;
+  font-variant-numeric:tabular-nums;
+  min-height:100vh;
+  background-image:
+    radial-gradient(circle at 0% 15%,rgba(255,77,141,.20),transparent 42%),
+    radial-gradient(circle at 100% 85%,rgba(255,138,76,.16),transparent 45%);
+}
+:root[data-theme="light"] body{
+  background-image:
+    radial-gradient(circle at 0% 15%,rgba(255,77,141,.10),transparent 42%),
+    radial-gradient(circle at 100% 85%,rgba(255,138,76,.08),transparent 45%);
+}
+h1{font-size:var(--fs-xl);line-height:1.2;margin:0}
+h2{font-size:var(--fs-md);color:var(--mu);font-weight:500;margin:28px 0 var(--s2);letter-spacing:1px;text-transform:uppercase}
+input,select{
+  width:100%;background:var(--control-bg);border:1px solid var(--line);color:var(--tx);
+  border-radius:var(--r-ctl);padding:var(--s2);font:inherit;line-height:1.4;margin-bottom:var(--s2);
+  transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease;
+}
+button{
+  font:inherit;cursor:pointer;border:0;border-radius:var(--r-ctl);padding:var(--s2) var(--s3);
+  color:#000;font-weight:700;line-height:1.2;background:var(--g);
+  transition:transform .14s ease,filter .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+button.o{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button.s{padding:6px 10px;font-size:12px}
+button:hover:not(:disabled){filter:brightness(1.045)}
+button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:brightness(.98)}
+button.o:hover:not(:disabled){background:var(--surface-2)}
+label.mu{display:block;line-height:1.45;margin:var(--s2) 0 var(--s1)}
+input:focus-visible,select:focus-visible{border-color:var(--or);box-shadow:0 0 0 3px rgba(255,138,76,.14)}
+.hide{display:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
