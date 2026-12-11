@@ -1,0 +1,333 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/groupGoals/$(groupId);
+    }
+
+    function memberPath(groupId, uid) {
+      return /databases/$(database)/documents/groupGoals/$(groupId)/members/$(uid);
+    }
+
+    function invitePath(token) {
+      return /databases/$(database)/documents/groupInvites/$(token);
+    }
+
+    function isMember(groupId) {
+      return signedIn() && exists(memberPath(groupId, request.auth.uid));
+    }
+
+    function validInvite(groupId, token) {
+      let group = get(groupPath(groupId)).data;
+      let invite = get(invitePath(token)).data;
+      return token is string
+        && exists(groupPath(groupId))
+        && exists(invitePath(token))
+        && group.status == 'active'
+        && group.activeInviteToken == token
+        && invite.groupId == groupId
+        && invite.creatorUid == group.creatorUid
+        && invite.name == group.name
+        && invite.description == group.description
+        && invite.targetCents == group.targetCents
+        && invite.deadline == group.deadline
+        && invite.active == true
+        && invite.expiresAt > request.time;
+    }
+
+    function validMemberMovement(groupId, uid, previous, next, movementId, amount, kind) {
+      let movementPath = /databases/$(database)/documents/groupGoals/$(groupId)/contributions/$(movementId);
+      let movement = getAfter(movementPath).data;
+      return movementId is string
+        && amount is int
+        && amount > 0
+        && movement.uid == uid
+        && movement.amountCents == amount
+        && movement.kind == kind
+        && movement.createdAt == request.time
+        && (
+          (kind == 'contribution' && next == previous + amount)
+          || (kind == 'withdrawal' && previous >= amount && next == previous - amount)
+        )
+        && (kind != 'contribution' || get(groupPath(groupId)).data.status == 'active');
+    }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /groupGoals/{groupId} {
+      allow get: if isMember(groupId);
+
+      allow list: if signedIn()
+        && resource.data.memberUids.hasAny([request.auth.uid]);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'name', 'description', 'targetCents', 'deadline', 'maxMembers',
+          'memberCount', 'memberUids', 'creatorUid', 'creatorName',
+          'activeInviteToken', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.creatorUid == request.auth.uid
+        && request.resource.data.creatorName is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && (request.resource.data.deadline == null || request.resource.data.deadline is string)
+        && request.resource.data.targetCents is int
+        && request.resource.data.targetCents > 0
+        && request.resource.data.maxMembers is int
+        && request.resource.data.maxMembers >= 2
+        && request.resource.data.maxMembers <= 20
+        && request.resource.data.memberCount == 1
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.activeInviteToken is string
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(memberPath(groupId, request.auth.uid))
+        && getAfter(memberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(memberPath(groupId, request.auth.uid)).data.role == 'admin'
+        && existsAfter(invitePath(request.resource.data.activeInviteToken))
+        && getAfter(invitePath(request.resource.data.activeInviteToken)).data.groupId == groupId
+        && getAfter(invitePath(request.resource.data.activeInviteToken)).data.creatorUid == request.auth.uid
+        && getAfter(invitePath(request.resource.data.activeInviteToken)).data.active == true
+        && getAfter(invitePath(request.resource.data.activeInviteToken)).data.expiresAt > request.time;
+
+      allow update: if signedIn() && (
+        (
+          resource.data.creatorUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'description', 'targetCents', 'deadline', 'maxMembers',
+            'memberCount', 'memberUids', 'activeInviteToken', 'status', 'updatedAt'
+          ])
+          && request.resource.data.memberCount == resource.data.memberCount
+          && request.resource.data.memberUids == resource.data.memberUids
+          && request.resource.data.maxMembers >= resource.data.memberCount
+          && request.resource.data.maxMembers <= 20
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 500
+          && request.resource.data.targetCents is int
+          && request.resource.data.targetCents > 0
+          && (request.resource.data.deadline == null || request.resource.data.deadline is string)
+          && request.resource.data.status in ['active', 'closed']
+          && request.resource.data.updatedAt == request.time
+          && (resource.data.status == 'active' || request.resource.data.status == 'closed')
+          && (request.resource.data.status == 'active'
+            || request.resource.data.activeInviteToken == null)
+          && (request.resource.data.activeInviteToken == resource.data.activeInviteToken
+            || request.resource.data.status == 'closed'
+            || existsAfter(invitePath(request.resource.data.activeInviteToken)))
+        )
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'memberCount', 'memberUids', 'updatedAt'
+          ])
+          && request.resource.data.memberCount == resource.data.memberCount + 1
+          && resource.data.memberCount < resource.data.maxMembers
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.resource.data.memberUids.hasAny([request.auth.uid])
+          && request.resource.data.updatedAt == request.time
+          && resource.data.status == 'active'
+          && existsAfter(memberPath(groupId, request.auth.uid))
+          && getAfter(memberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
+          && validInvite(groupId, getAfter(memberPath(groupId, request.auth.uid)).data.inviteToken)
+        )
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'memberCount', 'memberUids', 'updatedAt'
+          ])
+          && request.resource.data.memberCount == resource.data.memberCount - 1
+          && resource.data.memberCount > 1
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1
+          && resource.data.memberUids.hasAll(request.resource.data.memberUids)
+          && resource.data.memberUids.hasAny([request.auth.uid])
+          && !request.resource.data.memberUids.hasAny([request.auth.uid])
+          && request.resource.data.updatedAt == request.time
+          && exists(memberPath(groupId, request.auth.uid))
+          && get(memberPath(groupId, request.auth.uid)).data.role == 'member'
+          && get(memberPath(groupId, request.auth.uid)).data.contributionCents == 0
+          && !existsAfter(memberPath(groupId, request.auth.uid))
+        )
+      );
+
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow get, list: if isMember(groupId);
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if signedIn() && resource.data.uid == request.auth.uid;
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'name', 'role', 'joinedAt', 'inviteToken',
+            'contributionCents', 'lastMovementId', 'lastMovementCents',
+            'lastMovementKind', 'updatedAt'
+          ])
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.contributionCents == 0
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.lastMovementId == ''
+          && request.resource.data.lastMovementCents == 0
+          && request.resource.data.lastMovementKind == ''
+          && existsAfter(groupPath(groupId))
+          && (
+            (
+              getAfter(groupPath(groupId)).data.creatorUid == uid
+              && getAfter(groupPath(groupId)).data.memberCount == 1
+              && request.resource.data.role == 'admin'
+            )
+            || (
+              request.resource.data.role == 'member'
+              && validInvite(groupId, request.resource.data.inviteToken)
+            )
+          );
+
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && isMember(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'contributionCents', 'lastMovementId', 'lastMovementCents',
+            'lastMovementKind', 'updatedAt'
+          ])
+          && validMemberMovement(
+            groupId,
+            uid,
+            resource.data.contributionCents,
+            request.resource.data.contributionCents,
+            request.resource.data.lastMovementId,
+            request.resource.data.lastMovementCents,
+            request.resource.data.lastMovementKind
+          );
+
+        allow delete: if signedIn()
+          && request.auth.uid == uid
+          && resource.data.role == 'member'
+          && resource.data.contributionCents == 0
+          && get(groupPath(groupId)).data.memberUids.hasAny([uid])
+          && !existsAfter(memberPath(groupId, uid))
+          && getAfter(groupPath(groupId)).data.memberCount == get(groupPath(groupId)).data.memberCount - 1
+          && !getAfter(groupPath(groupId)).data.memberUids.hasAny([uid]);
+      }
+
+      match /contributions/{movementId} {
+        allow get, list: if isMember(groupId);
+
+        allow create: if signedIn()
+          && isMember(groupId)
+          && request.resource.data.keys().hasOnly([
+            'uid', 'name', 'kind', 'amountCents', 'createdAt'
+          ])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.amountCents is int
+          && request.resource.data.amountCents > 0
+          && request.resource.data.kind in ['contribution', 'withdrawal']
+          && request.resource.data.createdAt == request.time
+          && getAfter(memberPath(groupId, request.auth.uid)).data.lastMovementId == movementId
+          && getAfter(memberPath(groupId, request.auth.uid)).data.lastMovementCents == request.resource.data.amountCents
+          && getAfter(memberPath(groupId, request.auth.uid)).data.lastMovementKind == request.resource.data.kind
+          && validMemberMovement(
+            groupId,
+            request.auth.uid,
+            get(memberPath(groupId, request.auth.uid)).data.contributionCents,
+            getAfter(memberPath(groupId, request.auth.uid)).data.contributionCents,
+            movementId,
+            request.resource.data.amountCents,
+            request.resource.data.kind
+          );
+
+        allow update, delete: if false;
+      }
+
+      match /messages/{messageId} {
+        allow get, list: if isMember(groupId);
+
+        allow create: if signedIn()
+          && isMember(groupId)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time
+          && get(groupPath(groupId)).data.status == 'active';
+
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && isMember(groupId);
+
+        allow update: if false;
+      }
+    }
+
+    /*
+      CORREÇÃO:
+      O aplicativo usa collectionGroup('members') para encontrar
+      as metas das quais o usuário participa.
+
+      Esta regra permite a consulta somente dos documentos de
+      participação cujo campo uid corresponde ao usuário autenticado.
+    */
+    match /{path=**}/members/{memberUid} {
+      allow list: if signedIn()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    match /groupInvites/{token} {
+      allow get: if resource.data.active == true
+        && resource.data.expiresAt > request.time
+        && get(groupPath(resource.data.groupId)).data.status == 'active'
+        && get(groupPath(resource.data.groupId)).data.activeInviteToken == token
+        && resource.data.creatorUid == get(groupPath(resource.data.groupId)).data.creatorUid
+        && resource.data.name == get(groupPath(resource.data.groupId)).data.name
+        && resource.data.description == get(groupPath(resource.data.groupId)).data.description
+        && resource.data.targetCents == get(groupPath(resource.data.groupId)).data.targetCents
+        && resource.data.deadline == get(groupPath(resource.data.groupId)).data.deadline;
+
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'groupId', 'name', 'description', 'targetCents', 'deadline',
+          'creatorUid', 'creatorName', 'active', 'createdAt', 'expiresAt'
+        ])
+        && request.resource.data.creatorUid == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(30, 'd')
+        && getAfter(groupPath(request.resource.data.groupId)).data.creatorUid == request.auth.uid
+        && getAfter(groupPath(request.resource.data.groupId)).data.activeInviteToken == token
+        && request.resource.data.groupId is string
+        && request.resource.data.name == getAfter(groupPath(request.resource.data.groupId)).data.name
+        && request.resource.data.description == getAfter(groupPath(request.resource.data.groupId)).data.description
+        && request.resource.data.targetCents == getAfter(groupPath(request.resource.data.groupId)).data.targetCents
+        && request.resource.data.deadline == getAfter(groupPath(request.resource.data.groupId)).data.deadline
+        && request.resource.data.creatorName == getAfter(groupPath(request.resource.data.groupId)).data.creatorName;
+
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

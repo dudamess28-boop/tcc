@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexo</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="CSS/tokens.css">
+<link rel="stylesheet" href="CSS/base.css">
+<link rel="stylesheet" href="CSS/components.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="nx-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D8D"/><stop offset=".55" stop-color="#FF8A4C"/><stop offset="1" stop-color="#FFC857"/></linearGradient><linearGradient id="gi-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24"><stop offset="0" stop-color="#FF4D8D"/><stop offset=".55" stop-color="#FF8A4C"/><stop offset="1" stop-color="#FFC857"/></linearGradient></defs></svg>
+<div id="splash" aria-label="Nexo"><img src="assets/logo.png" width="320" height="117" alt=""></div>
+<div class="app" id="app"></div>
+<div class="ai" id="ai" hidden></div>
+<nav class="nav" id="nav" aria-label="Principal" hidden></nav>
+<!-- Scripts comuns (não módulos): os onclick inline dependem de funções globais. A ordem importa. -->
+<script src="js/firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/db.js"></script>
+<script src="js/store.js"></script>
+<script src="js/views/login.js"></script>
+<script src="js/views/onboarding.js"></script>
+<script src="js/views/home.js"></script>
+<script src="js/views/expenses.js"></script>
+<script src="js/views/goals.js"></script>
+<script src="js/views/group.js"></script>
+<script src="js/views/profile.js"></script>
+<script src="js/assistant.js"></script>
+<script src="js/app.js"></script>
+<script src="js/splash.js"></script>
+</body></html>
